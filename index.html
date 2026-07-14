@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Что тебе сегодня пить?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1:#0c0820;--bg-2:#1a0d33;--bg-3:#2a0f3d;
+    --pink:#ff2d95;--cyan:#25e6d4;--amber:#ffb347;--lime:#c6ff5e;--red:#ff5e7a;
+    --ink:#f2ecff;--muted:#9a86c4;
+    --card:rgba(255,255,255,.04);--line:rgba(255,255,255,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Manrope',system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1200px 700px at 80% -10%, rgba(255,45,149,.22), transparent 60%),
+      radial-gradient(1000px 600px at 0% 110%, rgba(37,230,212,.16), transparent 55%),
+      linear-gradient(160deg,var(--bg-1),var(--bg-2) 55%,var(--bg-3));
+    background-attachment:fixed;min-height:100vh;display:flex;justify-content:center;
+    padding:24px 18px 60px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:560px}
+  .eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--cyan);font-weight:700;margin-bottom:14px}
+  h1{font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(30px,8vw,46px);line-height:1.02;letter-spacing:-.02em;margin-bottom:14px}
+  h1 .hl{color:var(--pink)}
+  .sub{color:var(--muted);font-size:15px;max-width:44ch}
+  .disclaimer{margin-top:16px;font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding:8px 0 8px 12px}
+
+  .bar-track{height:6px;background:rgba(255,255,255,.07);border-radius:99px;margin:26px 0 6px;overflow:hidden}
+  .bar-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .35s cubic-bezier(.4,0,.2,1)}
+  .bar-label{font-size:12px;color:var(--muted);text-align:right;letter-spacing:.04em}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 22px;margin-top:20px;backdrop-filter:blur(6px)}
+  .q-num{font-family:'Unbounded',sans-serif;font-size:13px;color:var(--pink);font-weight:600;letter-spacing:.06em}
+  .q-title{font-family:'Unbounded',sans-serif;font-weight:600;font-size:clamp(19px,5vw,24px);line-height:1.2;margin:8px 0 20px}
+  .opts{display:flex;flex-direction:column;gap:11px}
+  .opt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:rgba(255,255,255,.03);border:1.5px solid var(--line);color:var(--ink);border-radius:14px;padding:15px 16px;cursor:pointer;font-family:inherit;font-size:15.5px;font-weight:500;transition:transform .12s ease,border-color .15s,background .15s}
+  .opt:hover{border-color:var(--cyan);background:rgba(37,230,212,.07);transform:translateY(-1px)}
+  .opt:active{transform:scale(.985)}
+  .opt .emoji{font-size:22px;line-height:1;flex-shrink:0}
+  .opt:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .back{margin-top:18px;background:none;border:none;color:var(--muted);font-family:inherit;font-size:13.5px;cursor:pointer;padding:6px 0;display:inline-flex;align-items:center;gap:6px}
+  .back:hover{color:var(--ink)}
+
+  .result{animation:pop .45s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .verdict-eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan);font-weight:700;margin-bottom:10px}
+  .drink-emoji{font-size:74px;line-height:1;margin:4px 0 6px;filter:drop-shadow(0 6px 20px rgba(255,45,149,.4))}
+  .drink-name{font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(28px,7vw,40px);letter-spacing:-.02em;line-height:1.05;margin-bottom:6px}
+  .drink-name.pink{color:var(--pink)}.drink-name.cyan{color:var(--cyan)}.drink-name.amber{color:var(--amber)}.drink-name.lime{color:var(--lime)}.drink-name.red{color:var(--red)}
+  .drink-tag{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:14px}
+  .drink-desc{font-size:16px;color:#ded4ff;margin-bottom:16px}
+
+  .character{background:rgba(255,45,149,.06);border:1px solid rgba(255,45,149,.22);border-radius:14px;padding:14px 15px;margin-bottom:14px}
+  .character .cl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--pink);font-weight:700;margin-bottom:6px}
+  .character .ct{font-size:15px;color:#f0e2ee}
+
+  .meter-block{margin:22px 0 6px;text-align:left}
+  .meter-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .meter-name{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .meter-val{font-family:'Unbounded',sans-serif;font-weight:600;font-size:15px}
+  .meter-track{height:12px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+  .meter-fill{height:100%;width:0;border-radius:99px;transition:width .9s cubic-bezier(.3,.7,.2,1)}
+  .meter-caption{font-size:13.5px;color:var(--muted);margin-top:9px;font-style:italic}
+
+  /* ============ ИНТЕРАКТИВНЫЙ БЛОК КОЛИЧЕСТВА ============ */
+  .qty-card{margin-top:22px;padding:20px 18px;border:1px solid rgba(255,255,255,.10);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,45,149,.04));text-align:left;position:relative;overflow:hidden}
+  .qty-card::before{content:"";position:absolute;inset:-1px;border-radius:20px;padding:1px;background:linear-gradient(140deg,transparent 40%,rgba(255,45,149,.3),transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.6}
+  .qty-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative}
+  .qty-title-wrap{flex:1;min-width:0}
+  .qty-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--pink);font-weight:700;margin-bottom:4px}
+  .qty-title{font-family:'Unbounded',sans-serif;font-weight:600;font-size:16px;line-height:1.25}
+  .qty-sub{color:var(--muted);font-size:12.5px;margin-top:4px;line-height:1.4}
+  .qty-amount{font-family:'Unbounded',sans-serif;font-weight:800;font-size:32px;line-height:1;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;text-align:right}
+  .qty-amount .qa-unit{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px;letter-spacing:.02em}
+  .qty-amount .qa-eq{display:block;font-family:'Manrope',sans-serif;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.02em;margin-top:4px;text-transform:none}
+
+  .qty-slider{-webkit-appearance:none;appearance:none;width:100%;height:38px;background:transparent;cursor:pointer;margin:0;padding:0;position:relative;z-index:1}
+  .qty-slider:focus{outline:none}
+  .qty-slider::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--lime) 0%,var(--cyan) 22%,var(--amber) 45%,var(--pink) 68%,var(--red) 85%,#8b0018 100%);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+  .qty-slider::-moz-range-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--lime) 0%,var(--cyan) 22%,var(--amber) 45%,var(--pink) 68%,var(--red) 85%,#8b0018 100%);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+  .qty-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--pink);margin-top:-8px;cursor:grab;box-shadow:0 4px 14px rgba(255,45,149,.5),0 0 0 6px rgba(255,45,149,.12);transition:transform .1s,box-shadow .2s}
+  .qty-slider::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--pink);cursor:grab;box-shadow:0 4px 14px rgba(255,45,149,.5),0 0 0 6px rgba(255,45,149,.12);transition:transform .1s}
+  .qty-slider:active::-webkit-slider-thumb{transform:scale(1.15);cursor:grabbing}
+  .qty-slider:active::-moz-range-thumb{transform:scale(1.15);cursor:grabbing}
+
+  .qty-ticks{display:flex;justify-content:space-between;margin-top:6px;padding:0 4px;font-size:10px;color:var(--muted);letter-spacing:.05em;font-weight:600}
+  .qty-ticks span{opacity:.55;transition:opacity .25s,color .25s}
+  .qty-ticks span.active{opacity:1;color:var(--ink)}
+
+  .qty-state{margin-top:20px;padding:18px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1.5px solid var(--line);display:flex;gap:15px;align-items:flex-start;transition:border-color .35s,background .35s}
+  .qty-state.z-0{border-color:rgba(198,255,94,.35);background:rgba(198,255,94,.05)}
+  .qty-state.z-1{border-color:rgba(198,255,94,.4);background:rgba(198,255,94,.06)}
+  .qty-state.z-2{border-color:rgba(37,230,212,.4);background:rgba(37,230,212,.06)}
+  .qty-state.z-3{border-color:rgba(255,179,71,.45);background:rgba(255,179,71,.07)}
+  .qty-state.z-4{border-color:rgba(255,45,149,.5);background:rgba(255,45,149,.08)}
+  .qty-state.z-5{border-color:rgba(255,94,122,.6);background:rgba(255,94,122,.10);box-shadow:0 0 24px rgba(255,94,122,.15)}
+  .qty-state.z-6{border-color:rgba(180,0,30,.9);background:rgba(80,0,15,.35);box-shadow:0 0 32px rgba(255,0,50,.22),inset 0 0 0 1px rgba(255,0,50,.4)}
+  .qs-emoji{font-size:44px;line-height:1;flex-shrink:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4));transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+  .qty-state.pulse .qs-emoji{transform:scale(1.15) rotate(-3deg)}
+  .qs-body{flex:1;min-width:0}
+  .qs-name{font-family:'Unbounded',sans-serif;font-weight:700;font-size:17px;line-height:1.15;margin-bottom:5px;letter-spacing:-.01em}
+  .qty-state.z-0 .qs-name,.qty-state.z-1 .qs-name{color:var(--lime)}
+  .qty-state.z-2 .qs-name{color:var(--cyan)}
+  .qty-state.z-3 .qs-name{color:var(--amber)}
+  .qty-state.z-4 .qs-name{color:var(--pink)}
+  .qty-state.z-5 .qs-name{color:var(--red)}
+  .qty-state.z-6 .qs-name{color:#ff2d4a;text-shadow:0 0 12px rgba(255,45,74,.5);letter-spacing:.02em}
+  .qs-desc{font-size:13.5px;line-height:1.45;color:#ded4ff}
+  .qty-state.z-6 .qs-desc{color:#f5c8ce}
+
+  .qty-morning{margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.06);display:flex;gap:10px;align-items:flex-start}
+  .qm-icon{font-size:17px;line-height:1.2;flex-shrink:0}
+  .qm-text{font-size:12.5px;line-height:1.45;color:#c9bde3}
+  .qm-text b{color:#f2ecff;font-weight:700}
+
+  .qty-warn{margin-top:14px;font-size:11.5px;line-height:1.45;color:var(--muted);padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+  .qty-warn b{color:var(--red);font-weight:700}
+
+  @keyframes qsWobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px) rotate(-1deg)}75%{transform:translateX(3px) rotate(1deg)}}
+  .qty-state.z-4 .qs-emoji{animation:qsWobble 1.8s ease-in-out infinite}
+  @keyframes qsPulseRed{0%,100%{filter:drop-shadow(0 4px 10px rgba(255,0,40,.6))}50%{filter:drop-shadow(0 4px 20px rgba(255,0,40,.95))}}
+  .qty-state.z-6 .qs-emoji{animation:qsPulseRed 1.6s ease-in-out infinite}
+
+  /* ============ ПОЛЕ ИМЕНИ НА ИНТРО ============ */
+  .intro-name{margin-top:22px;padding:14px 16px;border:1px solid rgba(37,230,212,.22);border-radius:14px;background:linear-gradient(135deg,rgba(37,230,212,.06),rgba(255,45,149,.04))}
+  .intro-name-label{display:block;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);font-weight:700;margin-bottom:8px}
+  .intro-name-input{width:100%;font-family:'Manrope',sans-serif;font-size:15px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.04);border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;outline:none;transition:border-color .15s,background .15s}
+  .intro-name-input::placeholder{color:var(--muted)}
+  .intro-name-input:focus{border-color:var(--cyan);background:rgba(37,230,212,.06)}
+  .intro-name.saved{display:none} /* если имя уже сохранено — блок скрыт */
+
+  .tip{display:flex;gap:11px;align-items:flex-start;background:rgba(37,230,212,.07);border:1px solid rgba(37,230,212,.25);border-radius:14px;padding:14px 15px;margin-top:20px;text-align:left}
+  .tip .ti{font-size:20px;line-height:1.2;flex-shrink:0}
+  .tip .tt{font-size:14px;color:#d6f7f2}
+  .tip .tt b{color:var(--cyan);font-weight:700}
+
+  .fine{font-size:12.5px;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+  .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  .btn{flex:1;min-width:140px;font-family:'Unbounded',sans-serif;font-weight:600;font-size:14px;border-radius:14px;padding:15px 16px;cursor:pointer;border:none;transition:transform .12s,filter .15s}
+  .btn:active{transform:scale(.97)}
+  .btn-share{background:linear-gradient(100deg,var(--pink),#ff6ab0);color:#fff}
+  .btn-share:hover{filter:brightness(1.08)}
+  .btn-again{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+  .btn-again:hover{border-color:var(--cyan)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--cyan);color:#062a27;font-weight:700;font-size:14px;padding:12px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:all .3s;font-family:'Unbounded',sans-serif;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px;letter-spacing:.03em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="intro">
+    <div class="eyebrow">Тест для своих · 18+</div>
+    <h1>Что тебе <span class="hl">сегодня</span> пить?</h1>
+    <p class="sub">13 вопросов про вечер, вкус, сон и настроение — на выходе твой напиток, его характер и прогноз утра.</p>
+    <p class="disclaimer">Развлекательный контент. Если за руль, ждёшь ребёнка, пьёшь лекарства или просто не хочется — правильный ответ всегда «ноль».</p>
+
+    <div class="intro-name" id="introName">
+      <label for="userName" class="intro-name-label">Как тебя записать в общий список?</label>
+      <input type="text" id="userName" class="intro-name-input" placeholder="Твоё имя" maxlength="30" autocomplete="off">
+    </div>
+
+    <div class="actions" style="margin-top:20px">
+      <button class="btn btn-share" onclick="start()">Погнали →</button>
+    </div>
+    <p class="footer">Характеры и шкала похмелья — из твоей таблицы. Эмоциональные ассоциации сверены с BMJ Open 2017.</p>
+  </section>
+
+  <section id="quiz" style="display:none">
+    <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
+    <div class="bar-label" id="barLabel"></div>
+    <div class="card">
+      <div class="q-num" id="qNum"></div>
+      <div class="q-title" id="qTitle"></div>
+      <div class="opts" id="opts"></div>
+      <button class="back" id="backBtn" onclick="back()" style="display:none">← назад</button>
+    </div>
+  </section>
+
+  <section id="result" style="display:none">
+    <div class="result">
+      <div class="verdict-eyebrow">Твой напиток на сегодня</div>
+      <div class="drink-emoji" id="rEmoji"></div>
+      <div class="drink-name" id="rName"></div>
+      <div class="drink-tag" id="rTag"></div>
+      <div class="drink-desc" id="rDesc"></div>
+
+      <div class="character" id="rCharBox">
+        <div class="cl">Каким ты станешь под этим напитком</div>
+        <div class="ct" id="rChar"></div>
+      </div>
+
+      <div class="meter-block">
+        <div class="meter-top">
+          <span class="meter-name">Индекс завтрашнего утра</span>
+          <span class="meter-val" id="rRegretVal"></span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" id="rRegretFill"></div></div>
+        <div class="meter-caption" id="rRegretCap"></div>
+      </div>
+
+      <!-- ============================================================
+           СЮДА МОЖЕШЬ ВСТАВИТЬ СВОЙ БЛОК ПРО КОЛИЧЕСТВО.
+           Данные напитка доступны в объекте `d` внутри showResult().
+           См. пример-заглушку и комментарии в функции showResult ниже.
+           ============================================================ -->
+      <div id="rCustomBlock"></div>
+
+      <div class="tip"><span class="ti">💡</span><span class="tt" id="rTip"></span></div>
+      <div class="fine" id="rFine"></div>
+
+      <div class="actions">
+        <button class="btn btn-share" onclick="share()">Поделиться 📤</button>
+        <button class="btn btn-again" onclick="restart()">Ещё раз 🔁</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="toast" id="toast">Скопировано ✓</div>
+
+<script>
+/* ================= ВОПРОСЫ ================= */
+const QUESTIONS = [
+  { t:"Для начала — ты…", opts:[
+    {e:"👨",label:"Парень",f:{sex:'m'}},
+    {e:"👩",label:"Девушка",f:{sex:'f'}},
+  ]},
+  { t:"Сколько ты весишь?", opts:[
+    {e:"🪶",label:"До 55 кг",f:{weight:50}},
+    {e:"🏃",label:"55–70 кг",f:{weight:62}},
+    {e:"💪",label:"70–85 кг",f:{weight:77}},
+    {e:"🏋️",label:"85–100 кг",f:{weight:92}},
+    {e:"🦣",label:"Больше 100 кг",f:{weight:110}},
+  ]},
+  { t:"Чего сегодня прям хочется?", opts:[
+    {e:"🥃",label:"Крепкое, без компромиссов",v:{vodka:3,whiskey:3,cognac:3,tequila:3,rum:3,gin:3,absinthe:2,sambuca:3}},
+    {e:"🍷",label:"Вино или игристое",v:{redwine:3,whitewine:3,bubbly:3,vermouth:3}},
+    {e:"🍺",label:"Что-то полегче",v:{beer:3,cider:3}},
+    {e:"🍹",label:"Коктейль или ликёр",v:{cocktail:3,baileys:3}},
+    {e:"🎲",label:"Пофиг, удиви меня",v:{}},
+  ]},
+  { t:"Какая программа на вечер?", opts:[
+    {e:"🕺",label:"Танцы и движ до утра",v:{tequila:3,vodka:2,cocktail:1,bubbly:1},f:{party:2}},
+    {e:"🗣️",label:"Посиделки и разговоры",v:{whiskey:3,rum:1,beer:2},f:{party:1}},
+    {e:"🍽️",label:"Спокойный ужин",v:{redwine:2,whitewine:2,bubbly:1,vermouth:1}},
+    {e:"🛋️",label:"Чил дома",v:{beer:2,redwine:1,whiskey:1,cider:1}},
+  ]},
+  { t:"Кто сегодня рядом?", opts:[
+    {e:"👯",label:"Толпа, большая компания",v:{vodka:3,tequila:1,cocktail:1,sambuca:1},f:{party:2}},
+    {e:"🍻",label:"Пара близких друзей",v:{beer:2,whiskey:1,rum:1,cider:1},f:{party:1}},
+    {e:"💞",label:"Вторая половинка",v:{redwine:2,bubbly:2,baileys:1,vermouth:1}},
+    {e:"🌙",label:"Сам с собой",v:{whiskey:2,cognac:3,redwine:1,beer:1},f:{party:-1}},
+  ]},
+  { t:"Как хочешь себя чувствовать?", opts:[
+    {e:"⚡",label:"Заряд, энергия, кураж",v:{tequila:3,vodka:2,sambuca:1,absinthe:3}},
+    {e:"😌",label:"Расслабон и покой",v:{redwine:3,beer:2,vermouth:1}},
+    {e:"😎",label:"Уверенность, движуха",v:{whiskey:2,vodka:1,bubbly:1,cognac:1}},
+    {e:"🥰",label:"Романтика и уют",v:{redwine:2,bubbly:2,whitewine:1,baileys:2}},
+  ]},
+  { t:"На какой вкус тянет?", opts:[
+    {e:"🍬",label:"Сладенькое",v:{rum:2,cocktail:2,bubbly:1,baileys:3,sambuca:3}},
+    {e:"🍋",label:"Кислинка, цитрус",v:{tequila:2,gin:2,whitewine:1,cider:2}},
+    {e:"🌰",label:"Горчинка, терпкость",v:{whiskey:2,redwine:2,gin:1,cognac:2,vermouth:1}},
+    {e:"💧",label:"Нейтральное, без затей",v:{vodka:2,beer:2}},
+  ]},
+  { t:"Чего просит организм?", opts:[
+    {e:"🔥",label:"Согреться",v:{rum:3,whiskey:2,redwine:1,cognac:3,baileys:1}},
+    {e:"❄️",label:"Освежиться",v:{gin:3,whitewine:2,beer:1,cocktail:1,cider:2}},
+  ]},
+  { t:"В каком темпе?", opts:[
+    {e:"🥃",label:"Медленно смаковать",v:{whiskey:2,redwine:2,rum:1,cognac:2}},
+    {e:"🥂",label:"Легко и игристо",v:{bubbly:2,whitewine:1,cocktail:1,cider:1},f:{fizz:1}},
+    {e:"🍺",label:"Спокойно потягивать",v:{beer:3,gin:1,vermouth:3}},
+    {e:"⚡",label:"Шумно и быстро",v:{tequila:2,vodka:2,sambuca:2,absinthe:1},f:{party:1}},
+  ]},
+  { t:"Сколько спал прошлой ночью?", opts:[
+    {e:"🥱",label:"Меньше 5 часов",v:{},f:{tired:2}},
+    {e:"😐",label:"5–7 часов",v:{},f:{tired:1}},
+    {e:"😌",label:"7+, выспался",v:{},f:{tired:0}},
+  ]},
+  { t:"Во сколько завтра вставать?", opts:[
+    {e:"⏰",label:"Рано, есть дела",v:{},f:{early:2}},
+    {e:"🕚",label:"Ближе к обеду",v:{},f:{early:1}},
+    {e:"🦥",label:"Никуда не надо",v:{},f:{early:0}},
+  ]},
+  { t:"Когда пил последний раз?", opts:[
+    {e:"🤕",label:"Буквально вчера",v:{},f:{yday:2}},
+    {e:"📅",label:"На этой неделе",v:{},f:{yday:1}},
+    {e:"🗓️",label:"Давно, соскучился",v:{},f:{yday:0}},
+  ]},
+  { t:"Настроение прямо сейчас?", opts:[
+    {e:"🔥",label:"На подъёме, огонь",v:{tequila:1,bubbly:1,cocktail:1,absinthe:2},f:{party:1}},
+    {e:"🙂",label:"Норм, ровно",v:{beer:1,whiskey:1,vermouth:1}},
+    {e:"😕",label:"Так себе, устал",v:{redwine:1,beer:1,baileys:1}},
+    {e:"🌧️",label:"Хочется забыться",v:{},f:{mood:'down'}},
+  ]},
+];
+
+/* ================= НАПИТКИ =================
+   hangover — шкала похмелья из твоей таблицы (по 10).
+   character — как ведёт себя человек под этим напитком (для видео и вайба).
+   dark — тёмное (для правки индекса утра).                                     */
+const DRINKS = {
+  vodka:{name:"Водка",emoji:"🍸",cls:"cyan",tag:"Классика · крепкое",hangover:5,dark:false,
+    desc:"Без понтов и примесей: прямой разгон в большой компании.",
+    character:"Резкий выброс дофамина и мгновенное отключение внутреннего цензора. Прямолинейность, жёсткая уверенность и эмоциональная холодность — говоришь то, что обычно молчишь."},
+  whiskey:{name:"Виски",emoji:"🥃",cls:"amber",tag:"Для разговоров · тёмное крепкое",hangover:9,dark:true,
+    desc:"Вечер, где ты умнеешь с каждым глотком (тебе так кажется).",
+    character:"Из-за дубовых танинов опьянение приходит волнами. Вальяжность, эгоцентризм, монологи о жизни — и внезапная вспыльчивость, когда кто-то не согласен."},
+  cognac:{name:"Коньяк",emoji:"🥃",cls:"amber",tag:"Основательное · тёмное крепкое",hangover:8,dark:true,
+    desc:"Тёплая тяжесть в теле и голос ниже на пол-октавы.",
+    character:"Сосудорасширяющее действие даёт сонную расслабленность и авторитетность в голосе. Реакции замедляются, ты вещаешь степенно — и не всегда замечаешь, что тебя уже развезло."},
+  tequila:{name:"Текила",emoji:"🥃",cls:"pink",tag:"Разгонная · крепкое",hangover:7,dark:false,
+    desc:"Танцы, тормозов не завезли.",
+    character:"Сахара агавы дают краткосрочный стимулятор нервной системе. Импульсивность, безудержное веселье, гиперактивность — легко залезть куда не надо и обещать то, о чём завтра пожалеешь."},
+  rum:{name:"Ром",emoji:"🍹",cls:"amber",tag:"Тёплый · тёмное крепкое",hangover:6,dark:true,
+    desc:"Тропики в голове даже в −20.",
+    character:"Тростниковая основа усваивается быстро. Громкий смех, тяга к приключениям, раскованность — идеальный напиток для «а давайте ещё куда-нибудь»."},
+  gin:{name:"Джин",emoji:"🍸",cls:"cyan",tag:"Освежающее · крепкое",hangover:5,dark:false,
+    desc:"Хвоя, цитрус, прохладная собранность.",
+    character:"Можжевеловые масла стимулируют когнитивные зоны. Сначала резкий фокус и острые формулировки — а потом сарказм, цинизм и лёгкая тревожность, когда фокус уходит."},
+  absinthe:{name:"Абсент",emoji:"🧪",cls:"lime",tag:"Экстремальное · крепкое",hangover:10,dark:false,
+    desc:"Не для слабонервных вечеров.",
+    character:"Туйон из полыни блокирует ГАМК-рецепторы. Изменение восприятия цветов и звуков, лихая бодрость и неадекватная храбрость. То самое состояние, где кажется хорошей идеей то, что ей не является."},
+  sambuca:{name:"Самбука",emoji:"🔥",cls:"amber",tag:"Огненная · крепкое",hangover:8,dark:false,
+    desc:"Анисовое пламя и шоу вокруг него.",
+    character:"Крепость + эфирные масла аниса + сахар. Прилив энергии, болтливость и ложное чувство трезвости — ты уверен, что в порядке, а окружающие уже пытаются отвлечь тебя от микрофона."},
+  redwine:{name:"Красное вино",emoji:"🍷",cls:"pink",tag:"Расслабляющее · вино",hangover:7,dark:true,
+    desc:"Диван, плед, приглушённый свет.",
+    character:"Мелатонин и гистамины делают своё. Глубокое мышечное расслабление, сонливость — а к концу вечера часто меланхолия и разговоры «за жизнь» с грустными паузами."},
+  whitewine:{name:"Белое вино",emoji:"🥂",cls:"lime",tag:"Лёгкое · вино",hangover:4,dark:false,
+    desc:"Прохладное и разговорчивое, под ужин и хорошую беседу.",
+    character:"Кислотность бодрит рецепторы. Лёгкий подъём настроения, кокетство, когнитивная лёгкость — самое безобидное из вин, но пьётся так же незаметно, как компот."},
+  bubbly:{name:"Шампанское",emoji:"🍾",cls:"amber",tag:"Праздничное · игристое",hangover:8,dark:false,
+    desc:"Настроение просит салюта.",
+    character:"Углекислый газ мгновенно доставляет этанол в мозг. Искрящаяся эйфория, беспричинный смех — и внезапная потеря контроля через час, потому что «пузырьки же лёгкие»."},
+  cider:{name:"Сидр",emoji:"🍏",cls:"lime",tag:"Свежее · слабое",hangover:5,dark:false,
+    desc:"Яблочная свежесть с игристой ноткой.",
+    character:"Фруктоза и газация разгоняют метаболизм этанола. Свежесть, лёгкая дурашливость, поверхностное веселье — идёт как лимонад, только сюрприз в конце покрепче."},
+  vermouth:{name:"Вермут",emoji:"🍸",cls:"pink",tag:"Аперитив · крепленое",hangover:6,dark:false,
+    desc:"Травяная классика перед ужином.",
+    character:"Травы расслабляют гладкую мускулатуру желудка. Неспешность, умиротворение, романтичный настрой — тот случай, когда «ещё один» действительно один."},
+  beer:{name:"Пиво",emoji:"🍺",cls:"lime",tag:"Чил-режим · слабое",hangover:6,dark:false,
+    desc:"Никуда не спешим, беседы ни о чём.",
+    character:"Хмель — природный седатив. Абсолютная лень, апатия к проблемам, дружелюбная задумчивость. Риск один: что «ещё по одной» повторится восемь раз."},
+  baileys:{name:"Бейлис",emoji:"🥛",cls:"cyan",tag:"Сладкий десерт · ликёр",hangover:8,dark:false,
+    desc:"Тёплое, кремовое, обманчиво уютное.",
+    character:"Жиры и сахар блокируют желудок, опьянение задерживается. Комфорт, уют, сытость — а потом резкий обвал в пьянство, когда организм внезапно спохватывается."},
+  cocktail:{name:"Коктейль",emoji:"🍹",cls:"pink",tag:"Микс настроений · разное",hangover:7,dark:false,
+    desc:"Яркое, многослойное, инстаграмное.",
+    character:"За слоями вкуса легко потерять счёт. Настроение зависит от базы: на роме — приключения, на джине — сарказм, на текиле — движ. Опасность в том, что кажется соком."},
+};
+
+/* ================= СПЕЦ-ИСХОДЫ ================= */
+const SPECIALS = {
+  down:{name:"Чай",emoji:"🍵",cls:"cyan",tag:"Честный вердикт",
+    desc:"По-дружески и прямо: сегодня твой напиток — чай.",
+    character:"Когда тянет выпить «чтоб забыться», алкоголь делает наоборот — он депрессант и к утру хандру только усиливает. Это не мораль, это биохимия. Позвони тому, с кем хорошо, а не бутылке.",
+    hangover:1,regretCap:"Проснёшься с ясной головой. Уже победа.",
+    tip:"Если тяжело — <b>завари что-нибудь тёплое и напиши близкому человеку</b>. Живой разговор работает лучше любого градуса.",
+    fine:"Совсем не шутка: если так регулярно — это повод поговорить с кем-то, кому доверяешь. Справляться в одиночку ты не обязан."},
+  sober:{name:"Минералка с лимоном",emoji:"🥤",cls:"lime",tag:"Математика не сходится",
+    desc:"Сна мало, а завтра рано — расклад не тот.",
+    character:"Сегодня твой герой минералка с лимоном. Не позорься перед собственным будильником — он такое не прощает.",
+    hangover:1,regretCap:"Завтрашний ты уже пишет тебе спасибо.",
+    tip:"<b>Отложи вечер на выходной</b>, когда можно отоспаться.",
+    fine:"Скучно? Возможно. Огурцом на утренних делах — бесценно."},
+};
+</script>
+<script>
+/* ================= ЛОГИКА ================= */
+let step=0; const answers=[];
+
+function start(){ captureUserName(); show('quiz'); step=0; answers.length=0; render(); }
+function restart(){ show('intro'); }
+function show(id){ ['intro','quiz','result'].forEach(s=>document.getElementById(s).style.display='none'); document.getElementById(id).style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
+
+function render(){
+  const q=QUESTIONS[step], total=QUESTIONS.length;
+  document.getElementById('bar').style.width=(step/total*100)+'%';
+  document.getElementById('barLabel').textContent=`Вопрос ${step+1} из ${total}`;
+  document.getElementById('qNum').textContent=String(step+1).padStart(2,'0');
+  document.getElementById('qTitle').textContent=q.t;
+  const box=document.getElementById('opts'); box.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button'); b.className='opt';
+    b.innerHTML=`<span class="emoji">${o.e}</span><span>${o.label}</span>`;
+    b.onclick=()=>pick(i); box.appendChild(b);
+  });
+  document.getElementById('backBtn').style.display=step>0?'inline-flex':'none';
+}
+function pick(i){ answers[step]=QUESTIONS[step].opts[i]; if(step<QUESTIONS.length-1){step++;render();} else finish(); }
+function back(){ if(step>0){step--;render();} }
+
+function finish(){
+  const score={};
+  Object.keys(DRINKS).forEach(k=>score[k]=0);
+  const flag={sex:'m',weight:70,party:0,tired:0,early:0,yday:0,fizz:0,mood:null};
+  answers.forEach(a=>{
+    if(a.v) for(const k in a.v) score[k]=(score[k]||0)+a.v[k];
+    if(a.f) for(const k in a.f){
+      if(k==='mood') flag.mood=a.f[k];
+      else if(k==='sex') flag.sex=a.f[k];
+      else flag[k]+=a.f[k];
+    }
+  });
+  document.getElementById('bar').style.width='100%';
+
+  if(flag.mood==='down') return showSpecial('down',flag);
+  if(flag.tired>=2 && flag.early>=2) return showSpecial('sober',flag);
+
+  let best='beer',bestVal=-1;
+  for(const k in score){ if(score[k]>bestVal){bestVal=score[k];best=k;} }
+  const d=DRINKS[best];
+
+  // Индекс утра: база из шкалы напитка (×7 из 10-балльной = 0..70),
+  // плюс модификаторы состояния и пола.
+  let regret = d.hangover * 7;
+  regret += flag.tired * 6;
+  regret += flag.early * 5;
+  regret += flag.yday * 7;
+  if(flag.fizz) regret += 4;
+  regret += flag.party * 2;
+  if(flag.sex==='f') regret += 8;  // женский организм: та же выпивка = выше алкоголь в крови
+  regret = Math.max(6, Math.min(97, regret));
+
+  showResult(d,regret,flag,best);
+}
+
+function regretCaption(r){
+  if(r<25) return "Проснёшься практически огурцом. Редкая удача.";
+  if(r<45) return "Лёгкий налёт. Кофе и душ всё исправят.";
+  if(r<65) return "Утро будет с характером. Вода у кровати обязательна.";
+  if(r<82) return "Готовься извиняться перед собственной головой.";
+  return "Завтра будешь писать всем «извини за вчера».";
+}
+function paceTip(d,flag){
+  if(d.dark) return "Тёмное бьёт по утру сильнее — <b>смакуй медленно и чередуй со стаканом воды</b>.";
+  if(flag.fizz) return "Пузырьки разгоняют опьянение незаметно — <b>не гонись за темпом</b>.";
+  if(['Коктейль','Ром','Джин','Бейлис','Сидр','Самбука'].includes(d.name)) return "За сладостью легко потерять счёт — <b>ориентируйся на ощущения, а не на бокалы</b>.";
+  if(flag.sex==='f') return "У женского организма меньше воды — <b>та же выпивка даёт выше алкоголь в крови</b>. Пей медленнее, чем компания.";
+  return "Мера — лучший тамада. <b>Не спеши и запивай водой</b>.";
+}
+
+function showResult(d,regret,flag,key){
+  show('result');
+  document.getElementById('rEmoji').textContent=d.emoji;
+  const nm=document.getElementById('rName'); nm.textContent=d.name; nm.className='drink-name '+d.cls;
+  document.getElementById('rTag').textContent=d.tag+' · похмелье '+d.hangover+'/10';
+  document.getElementById('rDesc').textContent=d.desc;
+  document.getElementById('rChar').textContent=d.character;
+
+  document.getElementById('rRegretVal').textContent=regret+' / 100';
+  const fill=document.getElementById('rRegretFill');
+  fill.style.background = regret<45 ? 'linear-gradient(90deg,var(--lime),var(--cyan))'
+    : regret<75 ? 'linear-gradient(90deg,var(--cyan),var(--amber))'
+    : 'linear-gradient(90deg,var(--amber),var(--pink))';
+  setTimeout(()=>fill.style.width=regret+'%',80);
+  document.getElementById('rRegretCap').textContent=regretCaption(regret);
+  document.getElementById('rTip').innerHTML=paceTip(d,flag);
+  document.getElementById('rFine').textContent="Развлекательный контент. «Характер» напитка — это ещё и про компанию, обстановку и ожидания, а не только про бутылку.";
+
+  /* ============================================================
+     ПОДСКАЗКА: если будешь добавлять свой блок про количество —
+     делаешь это ЗДЕСЬ. Доступные переменные:
+       d.name        — название напитка ("Водка", "Виски"...)
+       d.hangover    — балл похмелья (1..10) из твоей таблицы
+       d.dark        — тёмный ли напиток
+       flag.sex      — 'm' или 'f'
+       flag.tired    — 0..2 (недосып)
+       flag.yday     — 0..2 (когда пил последний раз)
+       regret        — итоговый индекс утра (0..100)
+     Пиши свою логику и клади HTML в контейнер:
+       document.getElementById('rCustomBlock').innerHTML = '...';
+     Контейнер уже отрисован в разметке под индексом утра.
+     ============================================================ */
+  document.getElementById('rCustomBlock').innerHTML=`
+    <div class="qty-card">
+      <div class="qty-head">
+        <div class="qty-title-wrap">
+          <div class="qty-eyebrow">Сколько выпьешь</div>
+          <div class="qty-title">Подвигай ползунок</div>
+          <div class="qty-sub">Расчёт по формуле Видмарка: крепость ${DOSE[key].abv}% × твой вес × пол. Показывает пиковое BAC (промилле).</div>
+        </div>
+        <div class="qty-amount" id="qAmount">0<span class="qa-unit">мл</span><span class="qa-eq" id="qEq">пусто</span></div>
+      </div>
+      <input type="range" class="qty-slider" id="qSlider" min="0" max="100" value="0" step="1">
+      <div class="qty-ticks" id="qTicks">
+        <span data-z="0">0</span><span data-z="1">разогрев</span><span data-z="2">в теме</span><span data-z="3">прилично</span><span data-z="4">шатает</span><span data-z="5">опасно</span><span data-z="6">💀</span>
+      </div>
+      <div class="qty-state z-0" id="qState">
+        <div class="qs-emoji" id="qEmoji">😊</div>
+        <div class="qs-body">
+          <div class="qs-name" id="qName">Трезвый</div>
+          <div class="qs-desc" id="qDesc">Ноль градусов — тоже вариант. Иногда самый умный за весь вечер.</div>
+          <div class="qty-morning"><span class="qm-icon">🌅</span><span class="qm-text" id="qMorning"><b>Утро:</b> проснёшься огурцом. Единственный законный способ.</span></div>
+        </div>
+      </div>
+      <div class="qty-warn">Формула считает <b>пиковое BAC при быстром употреблении</b>. При растянутом застолье с едой и водой цифры будут ниже — печень успевает метаболизировать ~0.15 ‰ в час. <b>Если человек не просыпается, дышит редко или его постоянно рвёт — звоните 103.</b> За руль после любой дозы — нет.</div>
+    </div>`;
+  initQuantity(key, flag);
+
+  lastShare=`Мой напиток на сегодня — ${d.name} ${d.emoji}. Индекс утра: ${regret}/100. А ты что сегодня пьёшь?`;
+  lastResult = { drink:d, key:key, regret:regret, flag:flag };
+  autoSaveResult();
+}
+/* ================= ИНТЕРАКТИВНАЯ ШКАЛА КОЛИЧЕСТВА =================
+   Расчёт по формуле Видмарка: пиковый BAC при быстром употреблении.
+     BAC (‰) = ethanol_g / (weight_kg × r)
+     ethanol_g = ml × (abv/100) × 0.789  (плотность этанола)
+     r = 0.7 (муж) / 0.6 (жен) — доля воды в теле по Видмарку
+   Зоны по промилле (научно откалиброванные пороги):
+     0.3 → в теме      0.8 → прилично     1.5 → шатает
+     3.0 → опасно      4.0 → летально (4-6‰ = смерть от паралича дых.
+                                        центра, WHO / клиника Мэйо)
+   Летальная доза этанола: 7-8 г/кг веса (LD50). Для среднего человека
+   это ~1.25 л водки или ~4-5 л вина без закуски за 1-2 часа.         */
+const DOSE = {
+  vodka:    {abv:40, max:1500, equiv:ml=>Math.round(ml/50)+' рюмок по 50'},
+  whiskey:  {abv:40, max:1500, equiv:ml=>Math.round(ml/40)+' порций по 40'},
+  cognac:   {abv:40, max:1200, equiv:ml=>Math.round(ml/40)+' порций по 40'},
+  tequila:  {abv:38, max:1200, equiv:ml=>Math.round(ml/40)+' шотов'},
+  rum:      {abv:40, max:1200, equiv:ml=>Math.round(ml/40)+' порций по 40'},
+  gin:      {abv:40, max:1200, equiv:ml=>Math.round(ml/40)+' коктейлей'},
+  absinthe: {abv:70, max:600,  equiv:ml=>Math.round(ml/20)+' шотов по 20'},
+  sambuca:  {abv:38, max:1000, equiv:ml=>Math.round(ml/40)+' шотов'},
+  redwine:  {abv:13, max:3500, equiv:ml=>(ml/750).toFixed(1)+' бутылки'},
+  whitewine:{abv:12, max:3500, equiv:ml=>(ml/750).toFixed(1)+' бутылки'},
+  bubbly:   {abv:12, max:3500, equiv:ml=>Math.round(ml/125)+' бокалов'},
+  cider:    {abv:5,  max:6500, equiv:ml=>(ml/500).toFixed(1)+' банок 0.5'},
+  vermouth: {abv:16, max:1500, equiv:ml=>Math.round(ml/75)+' бокалов'},
+  beer:     {abv:5,  max:7500, equiv:ml=>(ml/500).toFixed(1)+' пивных'},
+  baileys:  {abv:17, max:1200, equiv:ml=>Math.round(ml/50)+' рюмок'},
+  cocktail: {abv:14, max:3500, equiv:ml=>Math.round(ml/250)+' коктейлей'},
+};
+
+const BAC_THRESHOLDS = [0.3, 0.8, 1.5, 3.0, 4.0]; // z1→z2 → z2→z3 → ... → z5→z6
+
+function bacFor(ml, key, sex, weightKg){
+  const d = DOSE[key]; if(!d || ml === 0) return 0;
+  const grams = ml * (d.abv / 100) * 0.789;
+  const r = sex === 'f' ? 0.6 : 0.7;
+  return grams / (weightKg * r);
+}
+
+function zoneFor(ml, key, sex, weightKg){
+  if (ml === 0) return 0;
+  const bac = bacFor(ml, key, sex, weightKg);
+  if (bac < BAC_THRESHOLDS[0]) return 1;
+  if (bac < BAC_THRESHOLDS[1]) return 2;
+  if (bac < BAC_THRESHOLDS[2]) return 3;
+  if (bac < BAC_THRESHOLDS[3]) return 4;
+  if (bac < BAC_THRESHOLDS[4]) return 5;
+  return 6;
+}
+
+const ZONES = [
+  {emoji:'😊', name:'Трезвый', desc:'Ноль градусов — тоже вариант. Иногда самый умный за весь вечер.',
+   morn:'проснёшься огурцом. Единственный законный способ.'},
+  {emoji:'😌', name:'Разогрев', desc:'Тепло по телу, плечи опустились, разговор пошёл. Ты всё ещё ты — просто чуть добрее.',
+   morn:'ничего не заметишь. Максимум лёгкая жажда.'},
+  {emoji:'😄', name:'В настроении', desc:'Шутки идут, ты остроумный, компания смеётся. Пик вечера прямо сейчас — дальше начнётся математика.',
+   morn:'лёгкая муть до первого кофе. Дальше день как обычно.'},
+  {emoji:'🥴', name:'Уже прилично', desc:'Речь плывёт, координация подвирает, обещания раздаются щедро. Каждый следующий бокал — за счёт завтрашнего утра.',
+   morn:'голова, вода у кровати, три раза «никогда больше». К обеду отпустит.'},
+  {emoji:'😵‍💫', name:'Шатает', desc:'Мир немного крутится, стены становятся опорой. Планы не стройте, сообщения бывшим не пишите, за руль — даже думать не смейте.',
+   morn:'пустой день. Всё болит, стыдно за что-то — а за что, вспомнить не можешь.'},
+  {emoji:'🚨', name:'Опасная зона', desc:'Это уже не веселье, а риск отравления, потери сознания и вызова скорой. Остановись, пей воду, съешь еды, не оставайся один.',
+   morn:'в лучшем случае — капельница и потерянные сутки.'},
+  {emoji:'💀', name:'Смертельная доза', desc:'Это доза, от которой умирают. Остановка дыхания, кома, аспирация рвотой во сне. Не «плохое утро» — не проснуться.',
+   morn:'может не наступить. Если такое кто-то выпил — сразу звони 103, положи на бок, не оставляй одного.'},
+];
+
+function initQuantity(key, flag){
+  const dose = DOSE[key]; if(!dose) return;
+  const slider = document.getElementById('qSlider');
+  const amount = document.getElementById('qAmount');
+  const eq = document.getElementById('qEq');
+  const state = document.getElementById('qState');
+  const emoji = document.getElementById('qEmoji');
+  const name = document.getElementById('qName');
+  const desc = document.getElementById('qDesc');
+  const morning = document.getElementById('qMorning');
+  const ticks = document.querySelectorAll('#qTicks span');
+
+  // Шаг слайдера: удобные круглые числа
+  const step = dose.max > 2000 ? 50 : dose.max > 800 ? 20 : dose.max > 300 ? 10 : 5;
+  slider.max = dose.max;
+  slider.step = step;
+
+  let lastZone = -1;
+  const w = flag.weight || 70;
+  const update = () => {
+    const ml = parseInt(slider.value, 10);
+    const z = zoneFor(ml, key, flag.sex, w);
+    const bac = bacFor(ml, key, flag.sex, w);
+    amount.innerHTML = ml === 0
+      ? `0<span class="qa-unit">мл</span><span class="qa-eq">пусто</span>`
+      : `${ml}<span class="qa-unit">мл</span><span class="qa-eq">${bac.toFixed(2)} ‰ · ${dose.equiv(ml)}</span>`;
+    if (z !== lastZone){
+      state.className = 'qty-state z-' + z + ' pulse';
+      emoji.textContent = ZONES[z].emoji;
+      name.textContent = ZONES[z].name;
+      desc.textContent = ZONES[z].desc;
+      morning.innerHTML = `<b>Утро:</b> ${ZONES[z].morn}`;
+      ticks.forEach(t => t.classList.toggle('active', parseInt(t.dataset.z,10) === z));
+      setTimeout(() => state.classList.remove('pulse'), 350);
+      lastZone = z;
+    }
+  };
+  slider.addEventListener('input', update);
+  ticks.forEach(t => t.classList.toggle('active', parseInt(t.dataset.z,10) === 0));
+  ticks[0].classList.add('active');
+}
+
+function showSpecial(key,flag){
+  const s=SPECIALS[key]; show('result');
+  document.getElementById('rEmoji').textContent=s.emoji;
+  const nm=document.getElementById('rName'); nm.textContent=s.name; nm.className='drink-name '+s.cls;
+  document.getElementById('rTag').textContent=s.tag;
+  document.getElementById('rDesc').textContent=s.desc;
+  document.getElementById('rChar').textContent=s.character;
+  document.getElementById('rRegretVal').textContent='8 / 100';
+  const fill=document.getElementById('rRegretFill');
+  fill.style.background='linear-gradient(90deg,var(--lime),var(--cyan))';
+  setTimeout(()=>fill.style.width='8%',80);
+  document.getElementById('rRegretCap').textContent=s.regretCap;
+  document.getElementById('rTip').innerHTML=s.tip;
+  document.getElementById('rFine').textContent=s.fine;
+  document.getElementById('rCustomBlock').innerHTML='';
+  lastShare=`Тест выдал мне сегодня «${s.name}» ${s.emoji}. А что выдаст тебе?`;
+  lastResult = { drink:{name:s.name}, key:key, regret:8, flag:flag };
+  autoSaveResult();
+}
+
+/* ================= АВТО-СОХРАНЕНИЕ В GOOGLE SHEETS =================
+   Настройка: вставь URL своего Apps Script Web App вместо ENDPOINT.
+   Инструкция как получить URL — в файле apps-script.gs.
+   Пользователя ни о чём не спрашиваем на экране результата.
+   Имя вводится один раз на интро (если уже сохранено — поле скрыто),
+   при показе результата POST уходит фоном.                       */
+const SHEETS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbw_OW-3G-B_AX0LvrQTI3Hwx8OXYktceiRc_MvBB-8ScTOslwVJO1QOQ6EwEMP9BDDIEg/exec';
+const SHEETS_VIEW_URL = 'https://docs.google.com/spreadsheets/d/1ru-0hS1Gu1tb6r74w_5OZT2Bh82cQBaUt-ZyPDIzIRU/edit?usp=sharing';
+
+let lastResult = null;  // {drink, key, regret, flag}
+let currentUserName = 'Аноним';  // используется при отправке
+
+// Префилл имени из localStorage при загрузке страницы
+function initIntroName(){
+  const box = document.getElementById('introName');
+  const input = document.getElementById('userName');
+  if(!box || !input) return;
+  try {
+    const saved = localStorage.getItem('quizName');
+    if(saved){
+      currentUserName = saved;
+      box.classList.add('saved');  // скрываем блок — уже знаем имя
+    }
+  } catch(e){}
+}
+
+// Читаем имя при старте теста и сохраняем на будущее
+function captureUserName(){
+  const input = document.getElementById('userName');
+  if(input && input.value.trim()){
+    currentUserName = input.value.trim().substring(0, 50);
+    try { localStorage.setItem('quizName', currentUserName); } catch(e){}
+  }
+  // если поле было скрыто — currentUserName уже из localStorage
+}
+
+// Автоматически отправляем результат в фоне — без каких-либо визуальных индикаторов
+async function autoSaveResult(){
+  if(!lastResult) return;
+  if(SHEETS_ENDPOINT.includes('PASTE_YOUR')) return;
+
+  const payload = {
+    name: currentUserName,
+    sex: lastResult.flag.sex === 'f' ? 'ж' : 'м',
+    weight: lastResult.flag.weight || 70,
+    drink: lastResult.drink.name,
+    regret: lastResult.regret,
+    abv: (DOSE[lastResult.key]||{}).abv || null,
+    ts: new Date().toISOString(),
+  };
+
+  try {
+    await fetch(SHEETS_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload),
+    });
+  } catch(e){
+    // Тихо, пользователю не показываем
+  }
+}
+
+
+let lastShare='';
+async function share(){
+  const text=lastShare+"\n\n"+location.href;
+  if(navigator.share){ try{ await navigator.share({title:'Что тебе сегодня пить?',text:lastShare,url:location.href}); return; }catch(e){} }
+  try{ await navigator.clipboard.writeText(text); toast('Скопировано ✓'); }
+  catch(e){ toast('Скопируй вручную 🙃'); }
+}
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1900); }
+
+// Префилл имени на интро (если уже вводили раньше)
+initIntroName();
+
+</script>
+</body>
+</html>
